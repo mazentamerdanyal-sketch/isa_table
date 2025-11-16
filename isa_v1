@@ -1,0 +1,60 @@
+clc
+clearvars
+close all 
+
+g_o = 9.80665 ; R = 287.04 ; r = 6.356766e6 ; gamma = 1.4 ;         % e =10^number  
+N_layer=50;
+
+h_Go_row1 = [0,11000,25000,47000,53000,79000,90000,105000];
+t_o_row2=[288.16 ,216.66,216.66,282.66,282.66,165.66,165.66];
+p_o_row3=[101330,22633,2488.7,120.5,58.323,1.0095,0.10444];
+a_o_row4=[-0.0065,0.003,-0.0045,0.004];
+
+h_G_vec=NaN(1,7*N_layer);
+T_vec=NaN(1,7*N_layer);
+P_vec=NaN(1,7*N_layer);
+
+for n=1:7
+ind_vec=(n-1)*N_layer+1:n*N_layer ; %number point in the layer
+h_G_vec(ind_vec)=linspace ( h_Go_row1(n) ,h_Go_row1(n+1) , N_layer );
+    if rem(n,2)~=0 %gradient
+        ind_a = (n+1)/2 ;
+T_vec(ind_vec) = t_o_row2(n)+a_o_row4(ind_a).*(h_G_vec(ind_vec)-h_Go_row1(n));
+P_vec(ind_vec) = p_o_row3(n).*(T_vec(ind_vec)/t_o_row2(n)).^(-g_o/a_o_row4(ind_a)/R);
+    else %isothermal layer
+T_vec(ind_vec) = t_o_row2(n)*ones(1,N_layer);
+P_vec(ind_vec)= p_o_row3(n).*exp(-g_o*(h_G_vec(ind_vec)-h_Go_row1(n))./(R*t_o_row2(n)));
+    end
+end
+
+rho_vec =P_vec./R./T_vec;
+a_vec =sqrt(gamma.*R.*T_vec);
+h_row = r*h_G_vec./(r+h_G_vec);
+
+figure
+plot(h_row/1e3,h_G_vec/1e3)
+xlabel('h {km}')
+ylabel('h_(G) (km)')
+
+figure
+subplot(1,2,1)
+ plot (T_vec-273,h_G_vec/1e3)
+ xlabel('T (^(\circ) ch')
+ ylabel('h_(G) (km)')
+
+ subplot(1,2,2)
+plot(a_vec / 1000 * 3600, h_G_vec / 1e3)
+xlabel('a (km/h)')
+ylabel('h_(G) (km)')
+
+figure
+subplot(1,2,1)
+plot(P_vec/1e5,h_G_vec/1e3)
+xlabel('p (bar)')
+ylabel ('h_(G) (km)')
+
+subplot(1,2,2)
+plot(rho_vec,h_G_vec/1e3)
+xlabel('rho (kg/m3)')
+ylabel('h_(G) (km) ')
+
