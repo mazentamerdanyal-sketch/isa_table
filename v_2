@@ -1,0 +1,82 @@
+function [h_arr,t_arr,p_arr,rho_arr,a_arr] = isa_prop(h_G_arr)
+
+g_0=9.80665;R=287.04;r=6.356766e6;gamma=1.4;
+
+h_G0_vec=[0,11000,25000,47000,53000,79000,90000,105000];
+T_0_row=[288.16,216.66,216.66,282.66,282.66,165.66,165.66];
+p_0_row=[101330,22633,2488.7,120.45,58.323,1.0095,0.10444];
+a_0_row=[-0.0065,0.003,-0.0045,0.004];
+
+if any(h_G_arr<h_G0_vec(1) | h_G_arr>h_G0_vec(8))
+error("the range must be in the between [h_G0_vec(1),+h_G0_vec(8)]");
+end
+
+sz_vec=size(h_G_arr);
+t_arr=NaN(sz_vec);
+p_arr=NaN(sz_vec);
+
+N_layer=length(h_G0_vec)-1;
+for n_layer=1:N_layer
+ind_vec=find(h_G_arr>h_G0_vec(n_layer) & h_G_arr<=h_G0_vec(n_layer+1));
+    if ~isempty(ind_vec)
+        if mod(n_layer,2)~=0  %n_layer is odd ==> gradient layer
+            a_0=a_0_row((n_layer+1)/2);
+            t_arr(ind_vec)=T_0_row(n_layer)+a_0.*(h_G_arr(ind_vec)-h_G0_vec(n_layer));
+            p_arr(ind_vec)=p_0_row(n_layer).*(t_arr(ind_vec)./T_0_row(n_layer)).^(-g_0./a_0./R);
+        else    %n_layer is even ==> isothermal layer
+            t_arr(ind_vec)=T_0_row(n_layer);
+            p_arr(ind_vec)=p_0_row(n_layer).*exp(-g_0.*(h_G_arr(ind_vec)-h_G0_vec(n_layer))./R./T_0_row(n_layer));
+        end
+    end
+end
+
+h_arr=r.*h_G_arr./(r+h_G_arr);
+rho_arr=p_arr./R./t_arr;
+a_arr=sqrt(gamma.*R.*t_arr);
+
+end
+
+
+
+>> h_G_arr = linspace(0,105000,1000);
+
+tic
+[h_arr,t_arr,p_arr,rho_arr,a_arr] = isa_prop(h_G_arr);
+toc
+
+figure;
+plot(h_arr/1e3, h_G_arr/1e3)
+xlabel('$h$ (km)','Interpreter','latex')
+ylabel('$h_G$ (km)','Interpreter','latex')
+
+figure;
+tiledlayout(1,2)
+nexttile
+plot(t_arr-273.15, h_G_arr/1e3)
+grid on
+xlabel('$T$ (^\circ C)','Interpreter','latex')
+ylabel('$h_G$ (km)','Interpreter','latex')
+
+nexttile
+plot(a_arr/1000*3600, h_G_arr/1e3)
+grid on
+xlabel('$a$ (km/h)','Interpreter','latex')
+ylabel('$h_G$ (km)','Interpreter','latex')
+
+figure;
+tiledlayout(1,2)
+nexttile
+plot(p_arr/1e5, h_G_arr/1e3)
+grid on
+xlabel('$p$ (bar)','Interpreter','latex')
+ylabel('$h_G$ (km)','Interpreter','latex')
+
+nexttile
+plot(rho_arr, h_G_arr/1e3)
+grid on
+xlabel('$\rho$ (kg/m^3)','Interpreter','latex')
+ylabel('$h_G$ (km)','Interpreter','latex')
+
+
+
+
